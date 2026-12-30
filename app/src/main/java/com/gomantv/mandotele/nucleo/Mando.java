@@ -31,8 +31,11 @@ public final class Mando {
     private SSLSocket vinculo;
     private Thread hilo;
     private volatile boolean activo, listo;
+    private int rechazos;
 
     public volatile String estado = "conectando";
+    /** Último fallo, para poder saber qué pasa si no conecta. */
+    public volatile String detalle = "";
     public volatile boolean encendida;
     public volatile int volumen, volumenMax;
     public volatile boolean silencio;
@@ -106,14 +109,14 @@ public final class Mando {
                     atender(Proto.recibir(s.getInputStream()));
                     estuvo |= listo;
                 }
-            } catch (SSLException e) {
-                estado = estuvo ? "conectando" : "sin_vincular";
-            } catch (IOException e) {
+            } catch (IOException | RuntimeException e) {
+                detalle = explicar(e);
                 // Una tele que no nos conoce corta nada más empezar.
-                estado = estuvo || !(e instanceof java.io.EOFException) ? "sin_servicio" : "sin_vincular";
-            } catch (RuntimeException e) {
-                estado = "sin_servicio";
+                boolean rechazo = !estuvo && (e instanceof SSLException || e instanceof java.io.EOFException);
+                if (rechazo && marca().exists() && ++rechazos >= 3) marca().delete();
+                estado = !marca().exists() ? "sin_vincular" : estuvo ? "conectando" : "sin_servicio";
             }
+            if (estuvo) rechazos = 0;
             listo = false;
             cerrar(socket);
             socket = null;
@@ -124,6 +127,18 @@ public final class Mando {
                 if (!activo) return;
             }
         }
+    }
+
+    /** Existe cuando la tele ya nos ha aceptado. */
+    private File marca() {
+        return new File(archivo.getPath() + ".vinculado");
+    }
+
+    private static String explicar(Throwable e) {
+        StringBuilder s = new StringBuilder();
+        for (int i = 0; e != null && i < 4; e = e.getCause(), i++)
+            s.append(i > 0 ? " < " : "").append(e.getClass().getSimpleName()).append(": ").append(e.getMessage());
+        return s.toString();
     }
 
     private void atender(Proto.Leido m) throws IOException {
@@ -147,6 +162,7 @@ public final class Mando {
         } else if (m.tiene(40)) {
             encendida = m.msg(40).num(1) != 0;
             listo = true;
+            detalle = "";
             estado = "listo";
         } else if (m.tiene(50)) {
             Proto.Leido v = m.msg(50);
@@ -235,6 +251,8 @@ public final class Mando {
             cerrar(s);
             vinculo = null;
         }
+        marca().createNewFile();
+        rechazos = 0;
         estado = "conectando";
         if (hilo != null) hilo.interrupt();
     }

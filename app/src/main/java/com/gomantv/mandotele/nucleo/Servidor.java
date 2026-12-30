@@ -239,7 +239,8 @@ public final class Servidor {
                 case "/api/estado":
                     json(o, "{\"mando\":" + js(mando.estado) + ",\"encendida\":" + mando.encendida
                             + ",\"volumen\":" + mando.volumen + ",\"max\":" + mando.volumenMax
-                            + ",\"silencio\":" + mando.silencio + "}");
+                            + ",\"silencio\":" + mando.silencio
+                            + ",\"detalle\":" + js(mando.detalle) + "}");
                     return;
                 case "/api/apps":
                     StringBuilder a = new StringBuilder("[");
