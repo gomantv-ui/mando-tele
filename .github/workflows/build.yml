@@ -1,7 +1,83 @@
 name: Compilar
-on: workflow_dispatch
+on:
+  push:
+    branches: [main]
+    paths: ['proyecto.zip', 'app/**', '.github/workflows/**']
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency: compilar
 jobs:
-  nada:
+  apk:
     runs-on: ubuntu-latest
     steps:
-      - run: true
+      - uses: actions/checkout@v4
+      - name: Desempaquetar proyecto
+        run: |
+          [ -f proyecto.zip ] || exit 0
+          unzip -qo proyecto.zip && rm proyecto.zip
+          git config user.name github-actions
+          git config user.email github-actions@users.noreply.github.com
+          git add -A && git commit -qm "Código de la app" && git push
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: '17' }
+      - uses: gradle/actions/setup-gradle@v4
+        with: { gradle-version: '8.9' }
+      - run: gradle :app:assembleRelease --no-daemon --stacktrace
+      - run: cp app/build/outputs/apk/release/app-release.apk mando-tele.apk
+      - uses: actions/upload-artifact@v4
+        with: { name: apk, path: mando-tele.apk }
+      - env: { GH_TOKEN: '${{ github.token }}' }
+        run: gh release create v1.${{ github.run_number }} mando-tele.apk --target main --title "Mando Tele 1.${{ github.run_number }}" --notes "APK para Google TV"
+  probar:
+    needs: apk
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with: { name: apk }
+      - name: KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+      - name: Guion
+        run: |
+          cat > p.sh <<'E'
+          set -x
+          K="adb shell input keyevent"
+          f() { adb shell screencap -p /sdcard/s.png; adb pull /sdcard/s.png $1.png; }
+          v() { adb shell uiautomator dump /sdcard/v.xml >/dev/null; adb shell cat /sdcard/v.xml; }
+          foco() { adb shell dumpsys window | grep -m1 mCurrentFocus; }
+          U=http://127.0.0.1:8090/api
+          p() { r=$1; shift; curl -sS -m 25 -H "X-Clave: $C" "$@" $U/$r; echo; }
+          adb install mando-tele.apk
+          adb shell pm list packages | grep -i remote
+          adb logcat -c
+          adb forward tcp:8090 tcp:8090
+          adb shell am start -n com.gomantv.mandotele/.MainActivity
+          sleep 15; f 1
+          PIN=$(v | grep -oE 'text="[0-9]{6}"' | grep -oE '[0-9]{6}')
+          C=$(curl -sS -d pin=$PIN $U/entrar | sed 's/.*:"//;s/".*//')
+          p estado; p apps
+          p vincular -d x=1; sleep 4; f 2
+          COD=$(v | grep -oE 'text="[0-9A-F]( ?[0-9A-F]){5}"' | grep -v "$PIN" | head -1 | sed 's/text=//;s/[" ]//g')
+          echo "CODIGO=$COD"; [ -n "$COD" ] || v
+          p codigo -d c=$COD; sleep 8; p estado; f 3
+          p tecla -d t=subir; sleep 2; p estado
+          foco; p tecla -d t=inicio; sleep 4; foco; f 4
+          p abrir -d p=com.android.tv.settings; sleep 5; foco; f 5
+          adb logcat -d -b crash
+          adb logcat -d | grep -iE "mandotele|AndroidRuntime" | tail -60
+          E
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          target: google-tv
+          arch: x86
+          profile: tv_1080p
+          disable-animations: false
+          script: bash p.sh
+      - name: Guardar capturas
+        if: always()
+        env: { GH_TOKEN: '${{ github.token }}' }
+        run: |
+          gh release upload v1.${{ github.run_number }} *.png --clobber -R ${{ github.repository }}
