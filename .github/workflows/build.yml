@@ -33,6 +33,8 @@ jobs:
     needs: apk
     runs-on: ubuntu-latest
     steps:
+      - uses: actions/checkout@v4
+        with: { ref: main }
       - uses: actions/download-artifact@v4
         with: { name: apk }
       - name: KVM
@@ -50,22 +52,23 @@ jobs:
           U=http://127.0.0.1:8090/api
           p() { r=$1; shift; curl -sS -m 25 -H "X-Clave: $C" "$@" $U/$r; echo; }
           adb install mando-tele.apk
-          adb shell pm list packages | grep -i remote
-          adb logcat -c
-          adb forward tcp:8090 tcp:8090
+          # La tele se maneja desde fuera (este ordenador), como lo haría un Fire TV
+          adb emu redir add tcp:7466:6466
+          adb emu redir add tcp:7467:6467
+          mkdir cl; javac -d cl app/src/main/java/com/gomantv/mandotele/nucleo/*.java pruebas/Prueba.java
+          java -cp cl Prueba id.p12 app/src/main/assets 192.168.1.50 &
           adb shell am start -n com.gomantv.mandotele/.MainActivity
-          sleep 15; f 1
-          PIN=$(v | grep -oE 'text="[0-9]{6}"' | grep -oE '[0-9]{6}')
-          adb shell netstat -ltn | grep 646
-          C=$(curl -sS -d pin=$PIN $U/entrar | sed 's/.*:"//;s/".*//')
-          p estado; p apps
+          sleep 12; f 1
+          C=$(curl -sS -d pin=123456 $U/entrar | sed 's/.*:"//;s/".*//')
+          p estado
           p vincular -d x=1; sleep 4; f 2
-          COD=$(v | grep -oE 'text="[0-9A-F]( ?[0-9A-F]){5}"' | grep -v "$PIN" | head -1 | sed 's/text=//;s/[" ]//g')
-          echo "CODIGO=$COD"; [ -n "$COD" ] || v
+          COD=$(v | grep -oE 'text="[0-9A-F]( ?[0-9A-F]){5}"' | head -1 | sed 's/text=//;s/[" ]//g')
           p codigo -d c=$COD; sleep 8; p estado; f 3
           p tecla -d t=subir; sleep 2; p estado
-          foco; p tecla -d t=inicio; sleep 4; foco; f 4
-          p abrir -d p=com.android.tv.settings; sleep 5; foco; f 5
+          foco; p tecla -d t=inicio; sleep 5; foco; f 4
+          p abrir -d p=com.android.tv.settings; sleep 6; foco
+          p tecla -d t=abajo; sleep 2; f 5
+          kill %1
           adb logcat -d -b crash
           adb logcat -d | grep -iE "mandotele|AndroidRuntime|atv.?remote|tv.remote|RemoteS|conscrypt|SSL" | tail -150
           E
