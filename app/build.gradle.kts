@@ -5,7 +5,7 @@ android {
     compileSdk = 35
     defaultConfig {
         applicationId = "com.gomantv.mandotele"
-        minSdk = 26
+        minSdk = 24
         targetSdk = 33
         versionCode = (System.getenv("GITHUB_RUN_NUMBER") ?: "1").toInt()
         versionName = "1.$versionCode"

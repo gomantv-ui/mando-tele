@@ -67,10 +67,12 @@ summary{cursor:pointer;min-height:32px;font-weight:600}a{color:#8fb5ff}
 <label>PIN<input id="pin" class="cod" inputmode="numeric" autocomplete="off" maxlength="6" required></label><button class="pri an">Entrar</button></form></main>
 
 <main id="dentro" hidden>
-<section id="s-mando"><header><h1>Tele<div class="est" id="est" role="status">Conectando…</div></h1><button class="pw" data-t="power" aria-label="Encender o apagar la tele"><svg><use href="#power"/></svg></button></header>
+<section id="s-mando"><header><h1><span id="nt">Tele</span><div class="est" id="est" role="status">Conectando…</div></h1><button class="pw" data-t="power" aria-label="Encender o apagar la tele"><svg><use href="#power"/></svg></button></header>
+<div class="caja" id="ele" hidden><h2>Elige la tele</h2><p>Google TV no acepta el mando si viene de la misma tele. Esta app tiene que estar en <b>otro aparato</b>, como un Fire TV, y desde ahí maneja la tele.</p><button class="pri an" id="bus">Buscar teles</button><div id="enc-l" style="display:grid;gap:10px;margin-top:10px"></div>
+<form id="fip"><label style="margin-top:14px">O escribe su IP<input id="ip" inputmode="decimal" autocomplete="off" placeholder="192.168.1.50" required></label><button class="an" style="min-height:48px">Usar esta IP</button></form></div>
 <div class="caja" id="vin" hidden><h2>Vincula el mando</h2><div id="v1"><p>Solo se hace una vez. En la tele saldrá un código de 6 letras y números.</p><button class="pri an" id="bvin">Mostrar código en la tele</button></div>
 <form id="v2" hidden><label>Código que sale en la tele<input id="cod" class="cod" maxlength="6" autocomplete="off" autocapitalize="characters" required></label><button class="pri an">Vincular</button><button type="button" class="an" id="otra" style="min-height:48px;margin-top:10px">Pedir otro código</button></form></div>
-<details class="caja" id="ayd" hidden><summary>¿No conecta?</summary><p style="margin:10px 0 8px">Apaga y enciende la tele y espera un minuto. Si sigue igual, haz una captura de esta pantalla.</p><p id="det" style="margin:0;font-size:13px;overflow-wrap:anywhere"></p></details>
+<details class="caja" id="ayd" hidden><summary>¿No conecta?</summary><button class="an" id="otrat" style="min-height:48px;margin-top:10px">Elegir otra tele</button><p style="margin:10px 0 8px">Apaga y enciende la tele y espera un minuto. Si sigue igual, haz una captura de esta pantalla.</p><p id="det" style="margin:0;font-size:13px;overflow-wrap:anywhere"></p></details>
 <div class="cruz"><button class="u" data-t="arriba" data-r aria-label="Arriba"><svg><use href="#up"/></svg></button><button class="i" data-t="izquierda" data-r aria-label="Izquierda"><svg><use href="#lf"/></svg></button><button class="o" data-t="ok" data-l>OK</button><button class="e" data-t="derecha" data-r aria-label="Derecha"><svg><use href="#rt"/></svg></button><button class="d" data-t="abajo" data-r aria-label="Abajo"><svg><use href="#dn"/></svg></button></div>
 <div class="r r3"><button data-t="atras" aria-label="Atrás"><svg><use href="#back"/></svg></button><button data-t="inicio" aria-label="Inicio"><svg><use href="#home"/></svg></button><button data-t="menu" aria-label="Menú"><svg><use href="#menu"/></svg></button>
 <button data-t="bajar" data-r aria-label="Bajar volumen"><svg><use href="#men"/></svg></button><button data-t="mudo" aria-label="Silenciar"><svg><use href="#mut"/></svg></button><button data-t="subir" data-r aria-label="Subir volumen"><svg><use href="#mas"/></svg></button></div>
@@ -93,7 +95,7 @@ summary{cursor:pointer;min-height:32px;font-weight:600}a{color:#8fb5ff}
 <nav id="nav" hidden role="tablist"><button role="tab" data-s="mando" aria-selected="true"><svg><use href="#tv"/></svg>Mando</button><button role="tab" data-s="apps" aria-selected="false"><svg><use href="#app"/></svg>Apps</button><button role="tab" data-s="casa" aria-selected="false"><svg><use href="#luz"/></svg>Casa</button></nav>
 <div id="av" role="alert"></div>
 <script>
-const $=i=>document.getElementById(i);let clave='',casa={aparatos:[]},edit='',ta,tl,cargadas=false;
+const $=i=>document.getElementById(i);let clave='',casa={aparatos:[]},edit='',ta,tl,cargadas=false,elige=false;
 try{clave=localStorage.getItem('clave')||''}catch(e){}
 function aviso(m){$('av').textContent=m;$('av').classList.add('v');clearTimeout(ta);ta=setTimeout(()=>$('av').classList.remove('v'),3500)}
 async function api(r,d,bin){let x;try{x=await fetch('/api/'+r,{method:d?'POST':'GET',headers:{'X-Clave':clave},body:d?new URLSearchParams(d):undefined})}catch(e){throw Error('No llego a la tele. ¿Está encendida y en la misma wifi?')}
@@ -105,10 +107,13 @@ function abrir(){$('puerta').hidden=true;$('dentro').hidden=$('nav').hidden=fals
 $('fpin').onsubmit=e=>{e.preventDefault();entrar($('pin').value).catch(()=>{})};
 async function estado(){clearTimeout(tl);if(!clave||document.hidden)return;try{const s=await api('estado');
  $('est').textContent={listo:(s.encendida?'Encendida':'Apagada')+(s.max?' · Volumen '+(s.silencio?'silenciado':s.volumen):''),sin_vincular:'Falta vincular el mando',sin_servicio:'Buscando el servicio de mando…',conectando:'Conectando…'}[s.mando];
- $('det').textContent=s.mando=='listo'?'':'Detalle técnico: '+(s.detalle||'sin datos');$('ayd').hidden=s.mando=='listo';
- $('vin').hidden=s.mando!='sin_vincular'&&$('v2').hidden;if(s.mando=='listo'){$('vin').hidden=$('v2').hidden=true;$('v1').hidden=false}}catch(e){$('est').textContent=e.message}
+ $('det').textContent=s.mando=='listo'?'':'Detalle técnico: '+(s.detalle||'sin datos');$('ayd').hidden=s.propia||elige||s.mando=='listo';
+ $('nt').textContent=s.nombre||'Tele';$('ele').hidden=!(s.propia||elige);if(s.propia)$('est').textContent='Falta elegir la tele';$('vin').hidden=s.propia||elige||s.mando!='sin_vincular'&&$('v2').hidden;if(s.mando=='listo'){$('vin').hidden=$('v2').hidden=true;$('v1').hidden=false}}catch(e){$('est').textContent=e.message}
  if(clave)tl=setTimeout(estado,3000)}
 document.addEventListener('visibilitychange',estado);
+async function usar(ip,n){try{await va('tele',{ip,n});elige=false;cargadas=false;$('v2').hidden=true;$('v1').hidden=false;$('enc-l').textContent='';aviso('Tele elegida');setTimeout(estado,1500)}catch(e){}}
+$('otrat').onclick=()=>{elige=true;estado();scrollTo(0,0)};$('fip').onsubmit=e=>{e.preventDefault();usar($('ip').value,'')};
+$('bus').onclick=async e=>{const b=e.currentTarget;b.disabled=true;b.textContent='Buscando…';try{const l=await va('teles');$('enc-l').textContent='';for(const t of l){const x=nuevoB(t.n+' · '+t.ip,'',()=>usar(t.ip,t.n));x.style.minHeight='50px';$('enc-l').append(x)}if(!l.length)aviso('No encuentro ninguna. ¿Está encendida? Prueba con su IP')}catch(x){}b.disabled=false;b.textContent='Buscar teles'};
 async function pedir(b){b.disabled=true;try{await va('vincular',{x:1});$('v1').hidden=true;$('v2').hidden=false;$('cod').value='';$('cod').focus()}catch(e){}b.disabled=false}
 $('bvin').onclick=e=>pedir(e.currentTarget);$('otra').onclick=e=>pedir(e.currentTarget);
 $('v2').onsubmit=async e=>{e.preventDefault();try{await va('codigo',{c:$('cod').value});$('v2').hidden=true;$('v1').hidden=false;$('vin').hidden=true;aviso('Mando vinculado');setTimeout(estado,1200)}catch(x){}};

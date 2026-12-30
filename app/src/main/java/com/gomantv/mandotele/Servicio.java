@@ -14,6 +14,9 @@ import android.graphics.Bitmap;
 import android.graphics.Canvas;
 import android.graphics.drawable.Drawable;
 import android.net.wifi.WifiManager;
+import android.net.nsd.NsdManager;
+import android.net.nsd.NsdServiceInfo;
+import android.os.Build;
 import android.os.IBinder;
 import com.gomantv.mandotele.nucleo.Mando;
 import com.gomantv.mandotele.nucleo.Servidor;
@@ -29,6 +32,10 @@ import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.BlockingQueue;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.LinkedBlockingQueue;
+import java.util.concurrent.TimeUnit;
 
 /** Mantiene la web y el mando funcionando aunque se vea otra app. */
 public class Servicio extends Service implements Servidor.Entorno {
@@ -40,7 +47,9 @@ public class Servicio extends Service implements Servidor.Entorno {
     private SharedPreferences datos;
 
     static void arrancar(Context c) {
-        c.startForegroundService(new Intent(c, Servicio.class));
+        Intent i = new Intent(c, Servicio.class);
+        if (Build.VERSION.SDK_INT >= 26) c.startForegroundService(i);
+        else c.startService(i);
     }
 
     /** Dirección de la tele en la red de casa, o null si no hay. */
@@ -62,9 +71,9 @@ public class Servicio extends Service implements Servidor.Entorno {
     @Override
     public void onCreate() {
         super.onCreate();
-        NotificationManager nm = getSystemService(NotificationManager.class);
-        nm.createNotificationChannel(new NotificationChannel("web", "Web del mando", NotificationManager.IMPORTANCE_LOW));
-        startForeground(1, new Notification.Builder(this, "web").setSmallIcon(android.R.drawable.ic_menu_share)
+        if (Build.VERSION.SDK_INT >= 26) getSystemService(NotificationManager.class).createNotificationChannel(
+                new NotificationChannel("web", "Web del mando", NotificationManager.IMPORTANCE_LOW));
+        startForeground(1, (Build.VERSION.SDK_INT >= 26 ? new Notification.Builder(this, "web") : new Notification.Builder(this)).setSmallIcon(android.R.drawable.ic_menu_share)
                 .setContentTitle("Mando Tele").setContentText("La web del mando está encendida")
                 .setContentIntent(PendingIntent.getActivity(this, 0, new Intent(this, MainActivity.class), PendingIntent.FLAG_IMMUTABLE))
                 .build());
@@ -75,6 +84,8 @@ public class Servicio extends Service implements Servidor.Entorno {
             wifi.acquire();
         }
         Mando m = new Mando(new File(getFilesDir(), "mando.p12"), () -> {
+            String tele = leer("tele");
+            if (!tele.isEmpty()) return new String[]{tele};
             String ip = ip();
             return ip == null ? new String[]{"127.0.0.1"} : new String[]{"127.0.0.1", ip};
         }, 6466, 6467);
@@ -130,6 +141,75 @@ public class Servicio extends Service implements Servidor.Entorno {
     @Override
     public void guardar(String clave, String valor) {
         datos.edit().putString(clave, valor).apply();
+    }
+
+    @Override
+    public String propia() {
+        return ip();
+    }
+
+    /** Busca Google TV en la red de casa por el anuncio de su propio mando. */
+    @Override
+    public synchronized List<String[]> buscar() {
+        NsdManager nsd = (NsdManager) getSystemService(NSD_SERVICE);
+        BlockingQueue<NsdServiceInfo> vistos = new LinkedBlockingQueue<>();
+        Map<String, String> r = new LinkedHashMap<>();
+        NsdManager.DiscoveryListener l = new NsdManager.DiscoveryListener() {
+            public void onDiscoveryStarted(String t) {
+            }
+
+            public void onDiscoveryStopped(String t) {
+            }
+
+            public void onStartDiscoveryFailed(String t, int c) {
+            }
+
+            public void onStopDiscoveryFailed(String t, int c) {
+            }
+
+            public void onServiceFound(NsdServiceInfo i) {
+                vistos.add(i);
+            }
+
+            public void onServiceLost(NsdServiceInfo i) {
+            }
+        };
+        nsd.discoverServices("_androidtvremote2._tcp.", NsdManager.PROTOCOL_DNS_SD, l);
+        try {
+            long fin = System.currentTimeMillis() + 6000;
+            for (long q; (q = fin - System.currentTimeMillis()) > 0; ) {
+                NsdServiceInfo i = vistos.poll(q, TimeUnit.MILLISECONDS);
+                if (i == null) break;
+                CountDownLatch listo = new CountDownLatch(1); // se resuelven de una en una
+                nsd.resolveService(i, new NsdManager.ResolveListener() {
+                    public void onResolveFailed(NsdServiceInfo x, int c) {
+                        listo.countDown();
+                    }
+
+                    public void onServiceResolved(NsdServiceInfo x) {
+                        if (x.getHost() instanceof Inet4Address) {
+                            synchronized (r) {
+                                r.put(x.getHost().getHostAddress(), x.getServiceName());
+                            }
+                        }
+                        listo.countDown();
+                    }
+                });
+                listo.await(3, TimeUnit.SECONDS);
+            }
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+        } finally {
+            try {
+                nsd.stopServiceDiscovery(l);
+            } catch (RuntimeException ignorada) {
+            }
+        }
+        List<String[]> o = new ArrayList<>();
+        synchronized (r) {
+            for (Map.Entry<String, String> e : r.entrySet()) o.add(new String[]{e.getKey(), e.getValue()});
+        }
+        return o;
     }
 
     private List<String[]> apps;

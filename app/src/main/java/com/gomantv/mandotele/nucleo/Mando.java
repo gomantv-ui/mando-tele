@@ -76,7 +76,6 @@ public final class Mando {
                     s.close();
                 } catch (IOException ignorada) {
                 }
-                if (e instanceof SSLException) throw e;
             }
         }
         throw fallo;
@@ -92,6 +91,20 @@ public final class Mando {
 
     public synchronized void parar() {
         activo = false;
+        cerrar(socket);
+        if (hilo != null) hilo.interrupt();
+    }
+
+    /** Se ha elegido otra tele: olvida la anterior. */
+    public synchronized void cambiarTele() {
+        cerrar(vinculo);
+        vinculo = null;
+        marca().delete();
+        rechazos = 0;
+        encendida = false;
+        volumenMax = 0;
+        estado = "conectando";
+        detalle = "";
         cerrar(socket);
         if (hilo != null) hilo.interrupt();
     }

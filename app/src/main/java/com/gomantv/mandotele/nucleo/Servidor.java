@@ -37,6 +37,12 @@ public final class Servidor {
         List<String[]> apps();
 
         byte[] icono(String paquete);
+
+        /** Teles de la red: dirección, nombre. Tarda unos segundos. */
+        List<String[]> buscar();
+
+        /** Dirección de este aparato, o null. */
+        String propia();
     }
 
     private static final Map<String, Integer> TECLAS = new HashMap<>();
@@ -240,18 +246,28 @@ public final class Servidor {
                     json(o, "{\"mando\":" + js(mando.estado) + ",\"encendida\":" + mando.encendida
                             + ",\"volumen\":" + mando.volumen + ",\"max\":" + mando.volumenMax
                             + ",\"silencio\":" + mando.silencio
-                            + ",\"detalle\":" + js(mando.detalle) + "}");
+                            + ",\"detalle\":" + js(mando.detalle)
+                            + ",\"tele\":" + js(e.leer("tele")) + ",\"nombre\":" + js(e.leer("nombre")) + ",\"propia\":" + propia() + "}");
+                    return;
+                case "/api/teles":
+                    StringBuilder v = new StringBuilder("[");
+                    for (String[] x : e.buscar()) {
+                        if (x[0].equals(e.propia())) continue;
+                        if (v.length() > 1) v.append(',');
+                        v.append("{\"ip\":").append(js(x[0])).append(",\"n\":").append(js(x[1])).append('}');
+                    }
+                    json(o, v.append(']').toString());
                     return;
                 case "/api/apps":
                     StringBuilder a = new StringBuilder("[");
-                    for (String[] x : e.apps()) {
+                    for (String[] x : apps()) {
                         if (a.length() > 1) a.append(',');
                         a.append("{\"p\":").append(js(x[0])).append(",\"n\":").append(js(x[1])).append('}');
                     }
                     json(o, a.append(']').toString());
                     return;
                 case "/api/icono":
-                    byte[] i = conocida(p.getOrDefault("p", "")) ? e.icono(p.get("p")) : null;
+                    byte[] i = propia() && conocida(p.getOrDefault("p", "")) ? e.icono(p.get("p")) : null;
                     if (i == null) throw new Fallo(404, "Sin icono");
                     enviar(o, 200, "image/png", i);
                     return;
@@ -278,6 +294,16 @@ public final class Servidor {
                 String x = p.getOrDefault("x", "");
                 if (x.isEmpty() || x.length() > 500) throw new Fallo(400, "Escribe algo primero");
                 mando.texto(x);
+                break;
+            case "/api/tele":
+                String ip = p.getOrDefault("ip", "").trim();
+                if (!ip.matches("(\\d{1,3}\\.){3}\\d{1,3}") || !InetAddress.getByName(ip).isSiteLocalAddress())
+                    throw new Fallo(400, "Escribe la IP de la tele, por ejemplo 192.168.1.50");
+                if (ip.equals(e.propia())) throw new Fallo(400, "Esa es la dirección de este mismo aparato");
+                String nom = p.getOrDefault("n", "").trim();
+                e.guardar("tele", ip);
+                e.guardar("nombre", nom.isEmpty() ? "Tele" : nom.substring(0, Math.min(40, nom.length())));
+                mando.cambiarTele();
                 break;
             case "/api/vincular":
                 mando.empezarVinculo();
@@ -313,8 +339,30 @@ public final class Servidor {
         enviar(o, 200, "application/json; charset=utf-8", bytes(s));
     }
 
+    /** Cierto si aún no se ha elegido otra tele. */
+    public boolean sinTele() {
+        return propia();
+    }
+
+    private boolean propia() {
+        return e.leer("tele").isEmpty();
+    }
+
+    // Las apps de otra tele no se pueden listar por la red: se ofrecen las habituales.
+    private static final String[][] HABITUALES = {
+            {"com.google.android.youtube.tv", "YouTube"}, {"com.netflix.ninja", "Netflix"},
+            {"com.amazon.amazonvideo.livingroom", "Prime Video"}, {"com.disney.disneyplus", "Disney+"},
+            {"com.wbd.stream", "HBO Max"}, {"com.rtve.androidtv", "RTVE Play"}, {"com.a3.sgt", "atresplayer"},
+            {"com.spotify.tv.android", "Spotify"}, {"com.plexapp.android", "Plex"}, {"org.xbmc.kodi", "Kodi"},
+            {"org.videolan.vlc", "VLC"}, {"com.tv.tdtspain", "TDTSpain"}, {"com.gomantv.telelalinea", "Tele La Línea"},
+            {"com.android.vending", "Play Store"}, {"com.android.tv.settings", "Ajustes"}};
+
+    private List<String[]> apps() {
+        return propia() ? e.apps() : java.util.Arrays.asList(HABITUALES);
+    }
+
     private boolean conocida(String paquete) {
-        for (String[] a : e.apps()) if (a[0].equals(paquete)) return true;
+        for (String[] a : apps()) if (a[0].equals(paquete)) return true;
         return false;
     }
 

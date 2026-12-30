@@ -113,6 +113,7 @@ public class MainActivity extends Activity {
         direccion.setText(ip == null ? "La tele no está conectada a la red" : "http://" + ip + ":" + Servicio.PUERTO);
         String e;
         if (Servicio.error != null) e = Servicio.error;
+        else if (s.sinTele()) e = "Entra en la web para elegir qué tele quieres manejar.";
         else if (m.estado.equals("listo")) e = "✓ Mando vinculado. Ya puedes salir de esta pantalla.";
         else if (m.estado.equals("sin_vincular")) e = "Falta vincular el mando: entra en la web y pulsa «Mostrar código en la tele».";
         else e = "Conectando con el mando de la tele…";
