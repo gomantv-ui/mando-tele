@@ -56,6 +56,7 @@ jobs:
           adb shell am start -n com.gomantv.mandotele/.MainActivity
           sleep 15; f 1
           PIN=$(v | grep -oE 'text="[0-9]{6}"' | grep -oE '[0-9]{6}')
+          adb shell netstat -ltn | grep 646
           C=$(curl -sS -d pin=$PIN $U/entrar | sed 's/.*:"//;s/".*//')
           p estado; p apps
           p vincular -d x=1; sleep 4; f 2
@@ -66,7 +67,7 @@ jobs:
           foco; p tecla -d t=inicio; sleep 4; foco; f 4
           p abrir -d p=com.android.tv.settings; sleep 5; foco; f 5
           adb logcat -d -b crash
-          adb logcat -d | grep -iE "mandotele|AndroidRuntime" | tail -60
+          adb logcat -d | grep -iE "mandotele|AndroidRuntime|atv.?remote|tv.remote|RemoteS|conscrypt|SSL" | tail -150
           E
       - uses: reactivecircus/android-emulator-runner@v2
         with:
@@ -75,9 +76,9 @@ jobs:
           arch: x86
           profile: tv_1080p
           disable-animations: false
-          script: bash p.sh
+          script: bash p.sh > registro.txt 2>&1
       - name: Guardar capturas
         if: always()
         env: { GH_TOKEN: '${{ github.token }}' }
         run: |
-          gh release upload v1.${{ github.run_number }} *.png --clobber -R ${{ github.repository }}
+          gh release upload v1.${{ github.run_number }} *.png registro.txt --clobber -R ${{ github.repository }}
