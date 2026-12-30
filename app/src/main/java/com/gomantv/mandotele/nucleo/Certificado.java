@@ -13,15 +13,19 @@ import java.nio.charset.StandardCharsets;
 import java.security.KeyPair;
 import java.security.KeyPairGenerator;
 import java.security.KeyStore;
+import java.security.Principal;
+import java.security.PrivateKey;
 import java.security.SecureRandom;
 import java.security.Signature;
 import java.security.cert.Certificate;
 import java.security.cert.CertificateFactory;
 import java.security.cert.X509Certificate;
-import javax.net.ssl.KeyManagerFactory;
+import javax.net.ssl.KeyManager;
 import javax.net.ssl.SSLContext;
+import javax.net.ssl.SSLEngine;
 import javax.net.ssl.SSLSocketFactory;
 import javax.net.ssl.TrustManager;
+import javax.net.ssl.X509ExtendedKeyManager;
 import javax.net.ssl.X509TrustManager;
 
 /** Identidad propia de la app: la tele la recuerda al vincular el mando. */
@@ -47,11 +51,10 @@ final class Certificado {
             }
         }
         cert = (X509Certificate) ks.getCertificate("mando");
-        KeyManagerFactory k = KeyManagerFactory.getInstance(KeyManagerFactory.getDefaultAlgorithm());
-        k.init(ks, CLAVE);
+        PrivateKey privada = (PrivateKey) ks.getKey("mando", CLAVE);
         SSLContext c = SSLContext.getInstance("TLS");
         // La tele usa un certificado hecho por ella misma. Solo se conecta con este mismo aparato.
-        c.init(k.getKeyManagers(), new TrustManager[]{new X509TrustManager() {
+        c.init(new KeyManager[]{new Siempre(cert, privada)}, new TrustManager[]{new X509TrustManager() {
             public void checkClientTrusted(X509Certificate[] x, String s) {
             }
 
@@ -65,6 +68,49 @@ final class Certificado {
         fabrica = c.getSocketFactory();
     }
 
+    /**
+     * Presenta siempre nuestro certificado. La tele anuncia una lista de emisores en la que no estamos,
+     * y el gestor normal de Java, al no verse en ella, se callaría y la tele cortaría la conexión.
+     */
+    private static final class Siempre extends X509ExtendedKeyManager {
+        private final X509Certificate cert;
+        private final PrivateKey clave;
+
+        Siempre(X509Certificate cert, PrivateKey clave) {
+            this.cert = cert;
+            this.clave = clave;
+        }
+
+        public String chooseClientAlias(String[] t, Principal[] p, Socket s) {
+            return "mando";
+        }
+
+        @Override
+        public String chooseEngineClientAlias(String[] t, Principal[] p, SSLEngine e) {
+            return "mando";
+        }
+
+        public String chooseServerAlias(String t, Principal[] p, Socket s) {
+            return null;
+        }
+
+        public String[] getClientAliases(String t, Principal[] p) {
+            return new String[]{"mando"};
+        }
+
+        public String[] getServerAliases(String t, Principal[] p) {
+            return null;
+        }
+
+        public X509Certificate[] getCertificateChain(String a) {
+            return new X509Certificate[]{cert};
+        }
+
+        public PrivateKey getPrivateKey(String a) {
+            return clave;
+        }
+    }
+
     private static X509Certificate crear(KeyPair par) throws Exception {
         byte[] alg = der(0x30, new byte[]{6, 9, 0x2A, (byte) 0x86, 0x48, (byte) 0x86, (byte) 0xF7, 0x0D, 1, 1, 11, 5, 0});
         byte[] nombre = der(0x30, der(0x31, der(0x30,
@@ -73,7 +119,9 @@ final class Certificado {
                 der(0x17, "491231235959Z".getBytes(StandardCharsets.US_ASCII)));
         byte[] tbs = der(0x30, der(0xA0, new byte[]{2, 1, 2}),
                 der(2, new BigInteger(64, new SecureRandom()).add(BigInteger.ONE).toByteArray()),
-                alg, nombre, validez, nombre, par.getPublic().getEncoded());
+                alg, nombre, validez, nombre, par.getPublic().getEncoded(),
+                // basicConstraints: CA
+                der(0xA3, der(0x30, der(0x30, new byte[]{6, 3, 0x55, 0x1D, 0x13}, der(4, der(0x30, new byte[]{1, 1, (byte) 0xFF}))))));
         Signature s = Signature.getInstance("SHA256withRSA");
         s.initSign(par.getPrivate());
         s.update(tbs);
