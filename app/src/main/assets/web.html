@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#0b0d12"><link rel="icon" href="/icono.png"><link rel="apple-touch-icon" href="/icono.png">
+<title>Mando Tele</title>
+<style>
+:root{--f:#0b0d12;--c:#171b24;--c2:#232936;--t:#f3f5f9;--s:#9aa4b8;--a:#4f8cff;--m:#ff5964;--b:#ffc857}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:var(--f);color:var(--t);font:16px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;min-height:100dvh}
+button,input,select{font:inherit;color:inherit}
+button{border:0;background:var(--c2);border-radius:16px;cursor:pointer;touch-action:manipulation;user-select:none;-webkit-user-select:none;transition:transform .08s,background .12s}
+button:active,button.p{transform:scale(.95);background:#343d50}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--a);outline-offset:2px}
+[hidden]{display:none!important}
+svg{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;display:block;margin:auto;pointer-events:none}
+main{max-width:460px;margin:auto;padding:calc(14px + env(safe-area-inset-top)) 18px calc(100px + env(safe-area-inset-bottom))}
+header{display:flex;align-items:center;gap:10px;min-height:46px;margin-bottom:12px}
+h1{font-size:21px;margin:0;flex:1;font-weight:700}h2{font-size:18px;margin:0 0 6px}
+.est{font-size:13px;color:var(--s)}
+.r{display:grid;gap:12px;margin-bottom:14px}.r3{grid-template-columns:repeat(3,1fr)}.r5{grid-template-columns:repeat(5,1fr)}
+.r button{height:58px}
+.pw{width:46px;height:46px;border-radius:50%;color:var(--m);flex:none}
+.cruz{position:relative;width:min(78vw,300px);aspect-ratio:1;border-radius:50%;background:var(--c);margin:4px auto 18px;border:1px solid #2a3040}
+.cruz button{position:absolute;background:transparent;width:34%;height:34%}
+.cruz button:active,.cruz button.p{background:#ffffff14}
+.cruz .u{left:33%;top:0}.cruz .d{left:33%;bottom:0}.cruz .i{left:0;top:33%}.cruz .e{right:0;top:33%}
+.cruz .o{left:31%;top:31%;width:38%;height:38%;border-radius:50%;background:var(--c2);font-weight:700;font-size:19px}
+.cruz .o:active,.cruz .o.p{background:var(--a)}
+.caja{background:var(--c);border-radius:20px;padding:16px;margin-bottom:14px}
+.caja p{margin:0 0 12px;color:var(--s);font-size:15px}
+input,select{width:100%;background:var(--f);border:1px solid #333b4d;border-radius:12px;padding:12px 14px;min-height:48px;font-size:16px}
+label{display:block;font-size:14px;color:var(--s);margin:0 0 12px}label input,label select{margin-top:5px;color:var(--t)}
+.pri{background:var(--a);color:#06122b;font-weight:700;min-height:48px;padding:0 18px}.pri:active{background:#7aa8ff}
+.an{width:100%}.fila{display:flex;gap:10px}.fila>*{flex:1}.fila .c{flex:none;width:56px}
+.apps{display:grid;grid-template-columns:repeat(2,1fr);gap:12px}
+.apps button{padding:8px 8px 10px;font-size:14px;overflow:hidden;background:var(--c)}
+.apps .im{display:grid;place-items:center;aspect-ratio:16/9;border-radius:10px;background:var(--c2);margin-bottom:8px;overflow:hidden;font-size:24px;font-weight:700}
+.apps img{width:100%;height:100%;object-fit:contain}.apps span{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ap{display:flex;align-items:center;gap:12px;margin-bottom:12px}.ap b{flex:1;overflow-wrap:anywhere}.ap .ic{color:var(--b)}
+.ap .lap{width:44px;height:44px;background:transparent;color:var(--s)}
+.on{background:var(--b);color:#2b1f00;font-weight:700}.on:active{background:#ffdb8e}.fila button{min-height:50px}
+nav{position:fixed;inset:auto 0 0;background:#10131aee;backdrop-filter:blur(14px);border-top:1px solid #232936;display:flex;justify-content:center;padding:6px 10px calc(6px + env(safe-area-inset-bottom))}
+nav button{flex:1;max-width:150px;background:transparent;color:var(--s);font-size:13px;padding:6px 0;min-height:52px}nav button[aria-selected=true]{color:var(--a)}
+#av{position:fixed;left:50%;bottom:calc(88px + env(safe-area-inset-bottom));transform:translateX(-50%);background:#f3f5f9;color:#10131a;padding:11px 18px;border-radius:14px;max-width:88vw;width:max-content;font-size:15px;opacity:0;transition:opacity .2s;pointer-events:none;z-index:9}
+#av.v{opacity:1}ol{margin:0 0 12px;padding-left:20px;color:var(--s);font-size:15px}ol li{margin-bottom:6px}ol b{color:var(--t)}
+summary{cursor:pointer;min-height:32px;font-weight:600}a{color:#8fb5ff}
+.cod{letter-spacing:.3em;text-align:center;font-size:22px;text-transform:uppercase}
+@media (max-height:700px){.cruz{width:min(64vw,230px)}.r button{height:50px}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style></head><body>
+<svg hidden><defs>
+<g id="power"><path d="M12 3v9M6.5 6.5a8 8 0 1 0 11 0"/></g><g id="up"><path d="m6 15 6-6 6 6"/></g><g id="dn"><path d="m6 9 6 6 6-6"/></g>
+<g id="lf"><path d="m15 6-6 6 6 6"/></g><g id="rt"><path d="m9 6 6 6-6 6"/></g><g id="home"><path d="m4 11 8-7 8 7v9h-5v-6H9v6H4z"/></g>
+<g id="back"><path d="M9 7 4 12l5 5M4 12h11a5 5 0 0 1 0 10"/></g><g id="menu"><path d="M5 7h14M5 12h14M5 17h14"/></g>
+<g id="mas"><path d="M4 10v4h3l5 4V6L7 10zM18 9v6M15 12h6"/></g><g id="men"><path d="M4 10v4h3l5 4V6L7 10zM15 12h6"/></g><g id="mut"><path d="M4 10v4h3l5 4V6L7 10zM16 10l4 4M20 10l-4 4"/></g>
+<g id="pp"><path d="m5 6 8 6-8 6zM17 6v12M21 6v12"/></g><g id="rw"><path d="m11 6-7 6 7 6zM20 6l-7 6 7 6z"/></g><g id="ff"><path d="m13 6 7 6-7 6zM4 6l7 6-7 6z"/></g>
+<g id="prv"><path d="M19 6 9 12l10 6zM5 6v12"/></g><g id="nxt"><path d="m5 6 10 6-10 6zM19 6v12"/></g>
+<g id="del"><path d="M9 5h12v14H9l-6-7zM12 9l5 6M17 9l-5 6"/></g><g id="gd"><path d="M4 5h16v14H4zM4 10h16M10 10v9"/></g><g id="inp"><path d="M4 5h16v14H4zM8 12h7M12 9l3 3-3 3"/></g>
+<g id="tv"><path d="M3 5h18v12H3zM8 21h8"/></g><g id="app"><path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z"/></g>
+<g id="luz"><path d="M9 18h6M10 21h4M8 14a6 6 0 1 1 8 0c-1 1-1 2-1 4H9c0-2 0-3-1-4z"/></g><g id="enc"><path d="M9 3v5M15 3v5M6 8h12v4a6 6 0 0 1-12 0zM12 18v3"/></g><g id="edi"><path d="M4 20h4L19 9l-4-4L4 16z"/></g>
+</defs></svg>
+
+<main id="puerta" hidden><header><h1>Mando Tele</h1></header>
+<form class="caja" id="fpin"><h2>Entra con el PIN</h2><p>Es el número de 6 cifras que sale en la tele, en la app Mando Tele.</p>
+<label>PIN<input id="pin" class="cod" inputmode="numeric" autocomplete="off" maxlength="6" required></label><button class="pri an">Entrar</button></form></main>
+
+<main id="dentro" hidden>
+<section id="s-mando"><header><h1>Tele<div class="est" id="est" role="status">Conectando…</div></h1><button class="pw" data-t="power" aria-label="Encender o apagar la tele"><svg><use href="#power"/></svg></button></header>
+<div class="caja" id="vin" hidden><h2>Vincula el mando</h2><div id="v1"><p>Solo se hace una vez. En la tele saldrá un código de 6 letras y números.</p><button class="pri an" id="bvin">Mostrar código en la tele</button></div>
+<form id="v2" hidden><label>Código que sale en la tele<input id="cod" class="cod" maxlength="6" autocomplete="off" autocapitalize="characters" required></label><button class="pri an">Vincular</button><button type="button" class="an" id="otra" style="min-height:48px;margin-top:10px">Pedir otro código</button></form></div>
+<div class="cruz"><button class="u" data-t="arriba" data-r aria-label="Arriba"><svg><use href="#up"/></svg></button><button class="i" data-t="izquierda" data-r aria-label="Izquierda"><svg><use href="#lf"/></svg></button><button class="o" data-t="ok" data-l>OK</button><button class="e" data-t="derecha" data-r aria-label="Derecha"><svg><use href="#rt"/></svg></button><button class="d" data-t="abajo" data-r aria-label="Abajo"><svg><use href="#dn"/></svg></button></div>
+<div class="r r3"><button data-t="atras" aria-label="Atrás"><svg><use href="#back"/></svg></button><button data-t="inicio" aria-label="Inicio"><svg><use href="#home"/></svg></button><button data-t="menu" aria-label="Menú"><svg><use href="#menu"/></svg></button>
+<button data-t="bajar" data-r aria-label="Bajar volumen"><svg><use href="#men"/></svg></button><button data-t="mudo" aria-label="Silenciar"><svg><use href="#mut"/></svg></button><button data-t="subir" data-r aria-label="Subir volumen"><svg><use href="#mas"/></svg></button></div>
+<div class="r r5"><button data-t="anterior" aria-label="Anterior"><svg><use href="#prv"/></svg></button><button data-t="rebobinar" data-r aria-label="Rebobinar"><svg><use href="#rw"/></svg></button><button data-t="play" aria-label="Reproducir o pausar"><svg><use href="#pp"/></svg></button><button data-t="avanzar" data-r aria-label="Avanzar"><svg><use href="#ff"/></svg></button><button data-t="siguiente" aria-label="Siguiente"><svg><use href="#nxt"/></svg></button></div>
+<form class="caja" id="ftx"><label>Escribir en la tele<input id="tx" maxlength="500" autocomplete="off" placeholder="Abre antes un buscador en la tele"></label><div class="fila"><button class="pri">Enviar</button><button type="button" data-t="intro">Intro</button><button type="button" class="c" data-t="borrar" data-r aria-label="Borrar"><svg><use href="#del"/></svg></button></div></form>
+<details class="caja"><summary>Canales y entradas</summary><div class="r r3" style="margin:12px 0 0"><button data-t="canalmenos">Canal −</button><button data-t="guia" aria-label="Guía"><svg><use href="#gd"/></svg></button><button data-t="canalmas">Canal +</button>
+<button data-t="n1">1</button><button data-t="n2">2</button><button data-t="n3">3</button><button data-t="n4">4</button><button data-t="n5">5</button><button data-t="n6">6</button><button data-t="n7">7</button><button data-t="n8">8</button><button data-t="n9">9</button><button data-t="entrada" aria-label="Cambiar entrada"><svg><use href="#inp"/></svg></button><button data-t="n0">0</button><button data-t="ajustes">Ajustes</button></div></details></section>
+
+<section id="s-apps" hidden><header><h1>Apps</h1></header><div class="apps" id="apps"></div></section>
+
+<section id="s-casa" hidden><header><h1>Luces y enchufes</h1></header><div id="lista"></div>
+<div class="fila" id="todos" style="margin-bottom:14px"><button data-todo="1">Encender todo</button><button data-todo="0">Apagar todo</button></div>
+<button class="an pri" id="nuevo">Añadir luz o enchufe</button>
+<form class="caja" id="fap" hidden style="margin-top:14px"><h2 id="fti">Nuevo aparato</h2><label>Nombre<input id="an" maxlength="40" placeholder="Luz del salón" required></label><label>Tipo<select id="at"><option value="luz">Luz</option><option value="enchufe">Enchufe</option></select></label>
+<label>ID para encender<input id="ao" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="luz-salon-on" required></label><label>ID para apagar<input id="af" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="luz-salon-off" required></label>
+<div class="fila"><button class="pri">Guardar</button><button type="button" id="can">Cancelar</button></div><button type="button" class="an" id="bor" hidden style="min-height:48px;margin-top:10px;color:var(--m)">Quitar aparato</button></form>
+<details class="caja" id="ayu" style="margin-top:14px"><summary>Conectar con Alexa</summary><ol style="margin-top:12px"><li>Entra en <a href="https://voicemonkey.io" target="_blank" rel="noopener noreferrer">voicemonkey.io</a> con tu cuenta de Amazon y activa la skill Voice Monkey en Alexa.</li><li>Crea dos <b>Routine Trigger</b> por cada luz: uno para encender y otro para apagar.</li><li>En la app Alexa haz una rutina para cada uno: <b>cuando</b> se pulse ese disparador, <b>enciende</b> o <b>apaga</b> la luz.</li><li>Pega aquí tu token y añade la luz con sus dos ID.</li></ol>
+<form id="ftk"><label>Token de Voice Monkey<input id="tk" type="password" autocomplete="off" maxlength="200" placeholder="Pega aquí el token"></label><button class="pri an">Guardar token</button></form></details></section></main>
+
+<nav id="nav" hidden role="tablist"><button role="tab" data-s="mando" aria-selected="true"><svg><use href="#tv"/></svg>Mando</button><button role="tab" data-s="apps" aria-selected="false"><svg><use href="#app"/></svg>Apps</button><button role="tab" data-s="casa" aria-selected="false"><svg><use href="#luz"/></svg>Casa</button></nav>
+<div id="av" role="alert"></div>
+<script>
+const $=i=>document.getElementById(i);let clave='',casa={aparatos:[]},edit='',ta,tl,cargadas=false;
+try{clave=localStorage.getItem('clave')||''}catch(e){}
+function aviso(m){$('av').textContent=m;$('av').classList.add('v');clearTimeout(ta);ta=setTimeout(()=>$('av').classList.remove('v'),3500)}
+async function api(r,d,bin){let x;try{x=await fetch('/api/'+r,{method:d?'POST':'GET',headers:{'X-Clave':clave},body:d?new URLSearchParams(d):undefined})}catch(e){throw Error('No llego a la tele. ¿Está encendida y en la misma wifi?')}
+ if(bin&&x.ok)return x.blob();const j=await x.json().catch(()=>({}));if(x.status==401){salir()}if(!x.ok)throw Error(j.error||'Algo ha fallado');return j}
+const va=(r,d)=>api(r,d).catch(e=>{aviso(e.message);throw e});
+function salir(){clave='';try{localStorage.removeItem('clave')}catch(e){}$('dentro').hidden=$('nav').hidden=true;$('puerta').hidden=false}
+async function entrar(p){const j=await va('entrar',{pin:p});clave=j.clave;try{localStorage.setItem('clave',clave)}catch(e){}abrir()}
+function abrir(){$('puerta').hidden=true;$('dentro').hidden=$('nav').hidden=false;estado()}
+$('fpin').onsubmit=e=>{e.preventDefault();entrar($('pin').value).catch(()=>{})};
+async function estado(){clearTimeout(tl);if(!clave||document.hidden)return;try{const s=await api('estado');
+ $('est').textContent={listo:(s.encendida?'Encendida':'Apagada')+(s.max?' · Volumen '+(s.silencio?'silenciado':s.volumen):''),sin_vincular:'Falta vincular el mando',sin_servicio:'Buscando el servicio de mando…',conectando:'Conectando…'}[s.mando];
+ $('vin').hidden=s.mando!='sin_vincular'&&$('v2').hidden;if(s.mando=='listo'){$('vin').hidden=$('v2').hidden=true;$('v1').hidden=false}}catch(e){$('est').textContent=e.message}
+ if(clave)tl=setTimeout(estado,3000)}
+document.addEventListener('visibilitychange',estado);
+async function pedir(b){b.disabled=true;try{await va('vincular',{x:1});$('v1').hidden=true;$('v2').hidden=false;$('cod').value='';$('cod').focus()}catch(e){}b.disabled=false}
+$('bvin').onclick=e=>pedir(e.currentTarget);$('otra').onclick=e=>pedir(e.currentTarget);
+$('v2').onsubmit=async e=>{e.preventDefault();try{await va('codigo',{c:$('cod').value});$('v2').hidden=true;$('v1').hidden=false;$('vin').hidden=true;aviso('Mando vinculado');setTimeout(estado,1200)}catch(x){}};
+// Teclas: una pulsación, o repetición / pulsación larga al mantener
+let cola=Promise.resolve();const tecla=(t,m)=>cola=cola.then(()=>va('tecla',m?{t,m}:{t}).catch(()=>{}));
+document.querySelectorAll('[data-t]').forEach(b=>{let r,l,largo;const t=b.dataset.t;
+ const baja=()=>{b.classList.add('p');navigator.vibrate&&navigator.vibrate(12);if('l' in b.dataset){largo=false;l=setTimeout(()=>{largo=true;tecla(t,'baja')},450)}else{tecla(t);if('r' in b.dataset)l=setTimeout(()=>r=setInterval(()=>tecla(t),130),420)}};
+ const sube=()=>{if(!b.classList.contains('p'))return;b.classList.remove('p');clearTimeout(l);clearInterval(r);if('l' in b.dataset)tecla(t,largo?'sube':'')};
+ b.addEventListener('pointerdown',e=>{if(e.button)return;b.setPointerCapture(e.pointerId);baja()});
+ ['pointerup','pointercancel','lostpointercapture'].forEach(x=>b.addEventListener(x,sube));b.addEventListener('contextmenu',e=>e.preventDefault());
+ b.addEventListener('click',e=>{if(e.detail===0)tecla(t)})});
+const TK={ArrowUp:'arriba',ArrowDown:'abajo',ArrowLeft:'izquierda',ArrowRight:'derecha',Enter:'ok',Escape:'atras',' ':'play'};
+addEventListener('keydown',e=>{if(!clave||$('s-mando').hidden||e.target.closest('input,select,button,summary,a'))return;if(TK[e.key]){e.preventDefault();tecla(TK[e.key])}});
+$('ftx').onsubmit=async e=>{e.preventDefault();if(!$('tx').value)return;try{await va('texto',{x:$('tx').value});$('tx').value=''}catch(x){}};
+document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{document.querySelectorAll('nav button').forEach(x=>{x.setAttribute('aria-selected',x==b);$('s-'+x.dataset.s).hidden=x!=b});scrollTo(0,0);if(b.dataset.s=='apps')apps();if(b.dataset.s=='casa')verCasa()});
+async function apps(){if(cargadas)return;try{const l=await va('apps');cargadas=true;const c=$('apps');c.textContent='';const pend=[];
+ for(const a of l){const b=document.createElement('button'),i=document.createElement('div'),n=document.createElement('span');i.className='im';i.textContent=a.n[0];n.textContent=a.n;b.append(i,n);b.onclick=()=>va('abrir',{p:a.p}).then(()=>aviso('Abriendo '+a.n)).catch(()=>{});c.append(b);pend.push([a,i])}
+ for(const [a,i] of pend)try{const g=new Image();g.alt='';g.src=URL.createObjectURL(await api('icono?p='+encodeURIComponent(a.p),null,true));i.textContent='';i.append(g)}catch(e){}}catch(e){}}
+const ns='http://www.w3.org/2000/svg';function ico(n){const s=document.createElementNS(ns,'svg'),u=document.createElementNS(ns,'use');u.setAttribute('href','#'+n);s.append(u);return s}
+const nuevoB=(t,c,f)=>{const b=document.createElement('button');b.textContent=t;b.className=c;b.onclick=f;return b};
+async function pulsar(id,on,b){b.disabled=true;try{await va('casa/pulsar',{id,on});aviso(on=='1'?'Orden de encender enviada':'Orden de apagar enviada')}catch(e){}b.disabled=false}
+async function verCasa(){try{casa=await va('casa')}catch(e){return}const l=$('lista');l.textContent='';
+ for(const a of casa.aparatos){const c=document.createElement('div');c.className='caja';const h=document.createElement('div');h.className='ap';const i=document.createElement('div');i.className='ic';i.append(ico(a.tipo=='luz'?'luz':'enc'));const n=document.createElement('b');n.textContent=a.nombre;
+  const e=nuevoB('','lap',()=>editar(a));e.setAttribute('aria-label','Editar '+a.nombre);e.append(ico('edi'));h.append(i,n,e);const f=document.createElement('div');f.className='fila';f.append(nuevoB('Encender','on',x=>pulsar(a.id,'1',x.currentTarget)),nuevoB('Apagar','',x=>pulsar(a.id,'0',x.currentTarget)));c.append(h,f);l.append(c)}
+ if(!casa.aparatos.length){const p=document.createElement('p');p.className='est';p.textContent='Todavía no hay ninguna. Abre «Conectar con Alexa» para ver cómo se añaden.';l.append(p)}
+ $('todos').hidden=casa.aparatos.length<2;$('tk').placeholder=casa.token?'Token guardado. Pega otro para cambiarlo':'Pega aquí el token';if(!casa.token)$('ayu').open=true}
+document.querySelectorAll('[data-todo]').forEach(b=>b.onclick=()=>pulsar('todos',b.dataset.todo,b));
+function editar(a){edit=a?a.id:'';$('fti').textContent=a?'Editar aparato':'Nuevo aparato';$('an').value=a?a.nombre:'';$('at').value=a?a.tipo:'luz';$('ao').value=a?a.on:'';$('af').value=a?a.off:'';$('bor').hidden=!a;$('fap').hidden=false;$('nuevo').hidden=true;$('fap').scrollIntoView({block:'center'});$('an').focus()}
+const cierra=()=>{$('fap').hidden=true;$('nuevo').hidden=false};$('nuevo').onclick=()=>editar();$('can').onclick=cierra;
+$('fap').onsubmit=async e=>{e.preventDefault();try{await va('casa',{id:edit,nombre:$('an').value,tipo:$('at').value,on:$('ao').value,off:$('af').value});cierra();verCasa()}catch(x){}};
+$('bor').onclick=async()=>{try{await va('casa/borrar',{id:edit});cierra();verCasa()}catch(e){}};
+$('ftk').onsubmit=async e=>{e.preventDefault();if(!$('tk').value.trim())return;try{await va('token',{token:$('tk').value});$('tk').value='';aviso('Token guardado');verCasa()}catch(x){}};
+const h=location.hash.slice(1);if(h)history.replaceState(null,'','/');
+if(clave)abrir();else if(/^\d{6}$/.test(h))entrar(h).catch(()=>salir());else salir();
+</script></body></html>
